@@ -1,0 +1,265 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Zugar API",
+    "description": "Mock API server for **Zugar** (Prediction Market).\n\n## API Categories\n- **[Zugar]** — Prediction markets, points, rewards/mystery box, referral system, auth, leaderboard",
+    "version": "1.0.0"
+  },
+  "servers": [
+    { "url": "http://localhost:4000", "description": "Mock API Server" }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Authentication endpoints" },
+    { "name": "Markets", "description": "Prediction market data" },
+    { "name": "Points", "description": "Points system, tiers, leaderboard" },
+    { "name": "Rewards", "description": "Mystery box / candy rewards system" },
+    { "name": "Referral", "description": "Referral system" },
+    { "name": "Events", "description": "Promotions and events" },
+    { "name": "Leaderboard", "description": "Leaderboard" }
+  ],
+  "paths": {
+    "/zugar/auth/wallet/challenge": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Generate wallet challenge nonce",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Challenge nonce", "content": { "application/json": { "schema": { "type": "object", "properties": { "nonce": { "type": "string" }, "message": { "type": "string" } } } } } } }
+      }
+    },
+    "/zugar/auth/wallet/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login with signed wallet message",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" }, "signature": { "type": "string" }, "message": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "JWT token", "content": { "application/json": { "schema": { "type": "object", "properties": { "token": { "type": "string" }, "user": { "type": "object" } } } } } } }
+      }
+    },
+    "/zugar/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Get current user info",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "User info" } }
+      }
+    },
+    "/zugar/auth/refresh": {
+      "post": { "tags": ["Auth"], "summary": "Refresh auth token", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "New token" } } }
+    },
+    "/zugar/auth/logout": {
+      "post": { "tags": ["Auth"], "summary": "Logout", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Logged out" } } }
+    },
+
+    "/zugar/markets": {
+      "get": {
+        "tags": ["Markets"],
+        "summary": "Get prediction markets by category",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["trending", "sports", "crypto", "trump", "others"] } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "List of prediction markets" } }
+      }
+    },
+    "/zugar/markets/{address}": {
+      "get": {
+        "tags": ["Markets"],
+        "summary": "Get single prediction market by address",
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Market details with chart data and order book" } }
+      }
+    },
+    "/zugar/markets/{address}/orderbook": {
+      "get": {
+        "tags": ["Markets"],
+        "summary": "Get order book for a market",
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Buy and sell orders" } }
+      }
+    },
+    "/zugar/markets/{address}/chart": {
+      "get": {
+        "tags": ["Markets"],
+        "summary": "Get chart data for a market",
+        "parameters": [
+          { "name": "address", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "timeframe", "in": "query", "schema": { "type": "string", "enum": ["1H", "6H", "1D", "1W", "1M", "ALL"] } }
+        ],
+        "responses": { "200": { "description": "Array of timestamp + price data points" } }
+      }
+    },
+    "/zugar/markets/{address}/related": {
+      "get": {
+        "tags": ["Markets"],
+        "summary": "Get related markets",
+        "parameters": [
+          { "name": "address", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "count", "in": "query", "schema": { "type": "integer", "default": 5 } }
+        ],
+        "responses": { "200": { "description": "List of related markets" } }
+      }
+    },
+
+    "/zugar/points/overview": {
+      "get": {
+        "tags": ["Points"],
+        "summary": "Get user points overview",
+        "parameters": [{ "name": "walletAddress", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Points, tickets, tier info" } }
+      }
+    },
+    "/zugar/points/leaderboard": {
+      "get": {
+        "tags": ["Points"],
+        "summary": "Get points leaderboard",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": { "200": { "description": "Leaderboard entries with pagination" } }
+      }
+    },
+    "/zugar/points/countdown": {
+      "get": {
+        "tags": ["Points"],
+        "summary": "Get weekly snapshot countdown",
+        "responses": { "200": { "description": "Countdown timer data" } }
+      }
+    },
+
+    "/zugar/rewards/info": {
+      "get": {
+        "tags": ["Rewards"],
+        "summary": "Get user reward info (tickets, claimable SOL, points)",
+        "parameters": [{ "name": "walletAddress", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Reward info" } }
+      }
+    },
+    "/zugar/rewards/boxes": {
+      "get": {
+        "tags": ["Rewards"],
+        "summary": "Get available mystery box types and prizes",
+        "responses": { "200": { "description": "List of candy box types" } }
+      }
+    },
+    "/zugar/rewards/open-box": {
+      "post": {
+        "tags": ["Rewards"],
+        "summary": "Open a mystery candy box",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" }, "boxId": { "type": "string", "enum": ["common", "rare", "epic", "legendary"] } } } } }
+        },
+        "responses": { "200": { "description": "Prize won from the box" } }
+      }
+    },
+    "/zugar/rewards/claim": {
+      "post": {
+        "tags": ["Rewards"],
+        "summary": "Claim accumulated SOL rewards",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Claim transaction details" } }
+      }
+    },
+    "/zugar/rewards/recent-opens": {
+      "get": {
+        "tags": ["Rewards"],
+        "summary": "Get recent box openings (global feed)",
+        "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 } }],
+        "responses": { "200": { "description": "List of recent opens" } }
+      }
+    },
+
+    "/zugar/referral/stats": {
+      "get": {
+        "tags": ["Referral"],
+        "summary": "Get referral statistics",
+        "parameters": [{ "name": "walletAddress", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Total referrals, volume, unclaimed rewards" } }
+      }
+    },
+    "/zugar/referral/list": {
+      "get": {
+        "tags": ["Referral"],
+        "summary": "Get referred users list",
+        "parameters": [
+          { "name": "walletAddress", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "List of referred users with volume and rewards" } }
+      }
+    },
+    "/zugar/referral/create-link": {
+      "post": {
+        "tags": ["Referral"],
+        "summary": "Create a custom referral link",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" }, "linkName": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Generated referral link" } }
+      }
+    },
+    "/zugar/referral/claim": {
+      "post": {
+        "tags": ["Referral"],
+        "summary": "Claim referral rewards",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "walletAddress": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Claim result" } }
+      }
+    },
+
+    "/zugar/events": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get all events/promotions",
+        "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "live", "upcoming"] } }],
+        "responses": { "200": { "description": "List of events" } }
+      }
+    },
+    "/zugar/events/{id}": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get single event details",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Event detail" } }
+      }
+    },
+
+    "/zugar/leaderboard/top": {
+      "get": {
+        "tags": ["Leaderboard"],
+        "summary": "Get top ranked items",
+        "parameters": [
+          { "name": "metric", "in": "query", "schema": { "type": "string", "enum": ["volume", "marketcap", "holders"] } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Top items" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
