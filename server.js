@@ -1,9 +1,9 @@
-// Zugar Mock API Server
 const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const swaggerDoc = require('./swagger.json');
-const { zugarRoutes } = require('./routes/zugar');
+const zugarRoutes = require('./src/routes');
+const { errorHandler } = require('./src/middleware/errorHandler');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -31,6 +31,9 @@ app.get('/', (req, res) => {
     },
   });
 });
+
+// Error handling
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`Zugar Mock API running on http://localhost:${PORT}`);
